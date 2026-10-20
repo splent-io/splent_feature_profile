@@ -5,6 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "splent_feature_profile"
 version = "1.5.7"
+readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
@@ -23,22 +24,28 @@ exclude = ["*.tests", "*.tests.*"]
 
 # ── Feature Contract (auto-generated) ────────────────────────────────────────
 # Do not edit manually — re-run `splent feature:contract --write` to refresh.
+# Preserved across refreshes: description, category, tags, env,
+# requires.features_manual (dependencies invisible to static analysis)
+# and provides.routes_manual (routes built from configuration at
+# registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "User profile feature: view and edit authenticated user profile"
+description = "The name and surname of every account, with an edit page and a JSON endpoint that other features extend with fields, sections and keys"
+archetype = "full"
 
 [tool.splent.contract.provides]
-routes     = ["/profile/edit"]
-blueprints = []
+routes     = ["/api/v1/profile/me", "/profile/edit"]
+blueprints = ["profile_bp"]
 models     = ["UserProfile"]
 commands   = []
 hooks      = ["layout.navbar.authenticated", "layout.scripts", "layout.sidebar.authenticated.items"]
 services   = ["UserProfileService"]
 signals    = []
-translations = []
+translations = ["es"]
 docker     = []
 
 [tool.splent.contract.requires]
 features = ["auth"]
+features_optional = ["signup"]
 env_vars = []
 signals  = ["user-registered"]
 
@@ -46,5 +53,5 @@ signals  = ["user-registered"]
 services  = ["UserProfileService"]
 templates = ["hooks/navbar_user_name.html", "hooks/sidebar_edit_profile.html", "profile/edit.html"]
 models    = ["UserProfile"]
-hooks     = ["layout.navbar.authenticated", "layout.scripts", "layout.sidebar.authenticated.items"]
-routes    = false
+hooks     = ["layout.navbar.authenticated", "layout.scripts", "layout.sidebar.authenticated.items", "profile.edit.sections"]
+routes    = true

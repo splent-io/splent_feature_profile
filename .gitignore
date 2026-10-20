@@ -27,8 +27,10 @@ dist/
 *.bundle.js.map
 *.map
 
-# Compiled translations
-*.mo
+# Compiled translations are NOT ignored. gettext reads .mo and only .mo,
+# and a released feature is a git tag and a wheel built from it, neither of
+# which compiles the catalog, so an ignored .mo shipped the feature
+# untranslated.
 
 # Coverage reports
 .coverage

@@ -56,3 +56,53 @@ def test_update_profile_with_invalid_form():
 
     assert result is None
     assert errors == {"name": ["Required"]}
+
+
+def test_update_profile_saves_only_what_the_profile_has_a_column_for(monkeypatch):
+    """The button, the CSRF token and a registered field that no feature
+    gave a column are not written onto the profile; a registered field
+    whose column a refiner added is."""
+    from splent_io.splent_feature_profile import services
+
+    monkeypatch.setattr(
+        services,
+        "profile_columns",
+        lambda: {"id", "user_id", "name", "surname", "affiliation"},
+    )
+    service = UserProfileService()
+    service.update = MagicMock(return_value=MagicMock())
+
+    mock_form = MagicMock()
+    mock_form.validate.return_value = True
+    mock_form.data = {
+        "name": "Ada",
+        "surname": "Lovelace",
+        "affiliation": "Analytical Society",
+        "nickname": "Countess",
+        "submit": True,
+        "csrf_token": "token",
+    }
+
+    service.update_profile(1, mock_form)
+
+    service.update.assert_called_once_with(
+        1, name="Ada", surname="Lovelace", affiliation="Analytical Society"
+    )
+
+
+def test_update_profile_never_moves_the_profile_to_another_account(monkeypatch):
+    from splent_io.splent_feature_profile import services
+
+    monkeypatch.setattr(
+        services, "profile_columns", lambda: {"id", "user_id", "name", "surname"}
+    )
+    service = UserProfileService()
+    service.update = MagicMock(return_value=MagicMock())
+
+    mock_form = MagicMock()
+    mock_form.validate.return_value = True
+    mock_form.data = {"name": "Ada", "surname": "Lovelace", "user_id": 2, "id": 9}
+
+    service.update_profile(1, mock_form)
+
+    service.update.assert_called_once_with(1, name="Ada", surname="Lovelace")
