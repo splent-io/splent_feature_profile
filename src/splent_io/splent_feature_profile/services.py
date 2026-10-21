@@ -1,3 +1,5 @@
+from sqlalchemy.exc import IntegrityError
+
 from splent_io.splent_feature_profile.forms import (
     FORM_OWN_FIELD_NAMES,
     RESERVED_FIELD_NAMES,
@@ -19,6 +21,30 @@ class UserProfileService(BaseService):
         """Get the profile for a given user id."""
         results = self.repository.get_by_column("user_id", user_id)
         return results[0] if results else None
+
+    def get_or_create_by_user_id(self, user_id):
+        """The profile of ``user_id``, made empty when the account has none.
+
+        profile makes one on user-registered, which auth sends when an
+        account is opened through AuthenticationService.create_user (the
+        sign-up does). An account opened another way, from auth's accounts
+        screen, with its create-user command or by a seeder, gets no signal
+        and so no profile, and gets it here the first time its owner needs
+        one, with the name and surname to fill in.
+        """
+        profile = self.get_by_user_id(user_id)
+        if profile is not None:
+            return profile
+        try:
+            return self.repository.create(user_id=user_id, name="", surname="")
+        except IntegrityError:
+            # Two first requests at once: the other one made it, and a user
+            # has one profile. Anything else (no such account) is raised.
+            self.repository.session.rollback()
+            profile = self.get_by_user_id(user_id)
+            if profile is None:
+                raise
+            return profile
 
     def update_profile(self, user_profile_id, form):
         if form.validate():

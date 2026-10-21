@@ -22,6 +22,7 @@ from splent_io.splent_feature_profile.forms import (
 @pytest.fixture(autouse=True)
 def no_registered_fields(monkeypatch):
     monkeypatch.setattr(forms, "_registered", {})
+    monkeypatch.setattr(forms, "_built", None)
 
 
 @pytest.mark.parametrize("name", ["id", "user_id", "user"])
@@ -104,3 +105,45 @@ def test_removing_a_field_nobody_registered_does_nothing():
     remove_profile_field("nickname")
 
     assert profile_form_class() is UserProfileForm
+
+
+# ── The class is built once for each state of the registry ──────────────────
+
+
+def test_the_same_fields_give_the_same_class():
+    register_profile_field("affiliation", StringField("Affiliation"))
+
+    assert profile_form_class() is profile_form_class()
+
+
+def test_registering_another_field_gives_a_new_class_with_it():
+    register_profile_field("affiliation", StringField("Affiliation"))
+    first = profile_form_class()
+
+    register_profile_field("title", StringField("Title"), order=50)
+    second = profile_form_class()
+
+    assert second is not first
+    assert hasattr(second, "title") and not hasattr(first, "title")
+    assert profile_form_class() is second
+
+
+def test_replacing_a_field_gives_a_class_with_the_new_one():
+    register_profile_field("affiliation", StringField("Affiliation"))
+    first = profile_form_class()
+    replacement = StringField("Institution")
+
+    register_profile_field("affiliation", replacement)
+
+    assert profile_form_class() is not first
+    assert profile_form_class().affiliation is replacement
+
+
+def test_a_new_order_gives_a_class_with_the_new_order():
+    field = StringField("Affiliation")
+    register_profile_field("affiliation", field)
+    profile_form_class()
+
+    register_profile_field("affiliation", field, order=50)
+
+    assert profile_form_class()._field_order["affiliation"] == 50

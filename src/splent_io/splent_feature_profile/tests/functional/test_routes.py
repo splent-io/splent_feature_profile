@@ -4,6 +4,7 @@ import re
 
 from splent_framework.db import db
 from splent_framework.hooks.template_hooks import register_template_hook
+from splent_io.splent_feature_auth.services import AuthenticationService
 from splent_io.splent_feature_profile.models import UserProfile
 from splent_framework.helpers.test_helpers_auth import logout
 
@@ -28,6 +29,33 @@ def test_edit_profile_page_get(logged_in):
     )
 
     logout(test_client)
+
+
+def test_an_account_without_a_profile_gets_one_on_the_edit_page(test_client):
+    """An account opened from auth's accounts screen, which sends no
+    user-registered, used to be sent away from this page."""
+    with test_client.application.app_context():
+        AuthenticationService().create_account(
+            email="bare@example.com", password="test12345", role="user"
+        )
+    test_client.post(
+        "/login", data={"email": "bare@example.com", "password": "test12345"}
+    )
+
+    response = test_client.get("/profile/edit")
+
+    assert response.status_code == 200
+    assert b"Edit profile" in response.data
+    profile = _profile(test_client)
+    assert (profile.name, profile.surname) == ("", "")
+
+    saved = test_client.post(
+        "/profile/edit", data={"name": "Ada", "surname": "Lovelace"}
+    )
+
+    assert saved.status_code == 302
+    profile = _profile(test_client)
+    assert (profile.name, profile.surname) == ("Ada", "Lovelace")
 
 
 def test_edit_profile_requires_login(test_client):

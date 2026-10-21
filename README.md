@@ -17,18 +17,25 @@ product starts. What this feature provides and requires is listed in the
 
 ## A profile for every account
 
-auth sends `user-registered` when an account is opened, and profile creates
-its `UserProfile` then. The name and surname come with the signal when the
-sign-up asked for them. An account opened any other way gets an empty profile,
-which the person fills in on the edit page. An account that already has a
-profile keeps it.
+auth sends `user-registered` when an account is opened through
+`AuthenticationService.create_user`, as the sign-up and the external sign-in
+features do, and profile creates its `UserProfile` then. The name and surname
+come with the signal when the sign-up asked for them, and the profile is empty
+otherwise.
+
+An account opened without that signal, from auth's accounts screen, with its
+`create-user` command or by a seeder, has no profile at first. It gets an empty
+one the first time it is needed, when the person opens the edit page or a
+client asks `/api/v1/profile/me`, and the person fills it in on the edit page.
+An account that already has a profile keeps it.
 
 ## Name and surname at sign-up
 
 When the product has `signup`, profile registers two fields on its form with
 `register_signup_field`, `name` at order 10 and `surname` at order 20, so both
 are asked for before the address. Both are required. signup is optional, and
-without it nothing is registered.
+without it nothing is registered. A signup older than `register_signup_field`
+(0.2.0 and before) asks for no name, and the product starts all the same.
 
 ## Fields other features add
 
@@ -64,9 +71,10 @@ def init_feature(app):
 | `surname` | 200 (`SURNAME_ORDER`) |
 | A registered field that does not say | 300 (`DEFAULT_FIELD_ORDER`) |
 
-The form is built when a request needs it, so a field registered after profile
-has loaded is asked for too. Registering a name again replaces the earlier
-field, and `remove_profile_field(name)` stops asking for one. A field's own
+The registry is read when a request needs the form, so a field registered
+after profile has loaded is asked for too. The form class is built once for
+each set of registered fields and reused while that set stays the same.
+Registering a name again replaces the earlier field, and `remove_profile_field(name)` stops asking for one. A field's own
 `render_kw` (a placeholder) and `description` (a line of help) are shown. A
 field without a column is validated and drawn, and profile does not store it.
 
@@ -105,9 +113,11 @@ register_template_hook("profile.edit.sections", linked_accounts, order=10)
 {"name": "Ada", "surname": "Lovelace", "email": "ada@example.com"}
 ```
 
-Nobody signed in gets 401 and an account without a profile gets 404, both as
-JSON with an `error` key, so a page that calls it with `fetch` never receives
-the login page instead.
+Nobody signed in gets 401, as JSON with an `error` key, so a page that calls
+it with `fetch` never receives the login page instead. An account without a
+profile gets an empty one, and answers with empty `name` and `surname`. Every
+answer carries `Cache-Control: no-store`, so no browser or proxy keeps one
+person's data for the next.
 
 A feature adds its own keys with `register_profile_payload`. The function
 takes the user and their profile and returns a dict, and runs on every

@@ -5,6 +5,10 @@ These tests mock the repository so they run without a database.
 """
 
 from unittest.mock import MagicMock
+
+import pytest
+from sqlalchemy.exc import IntegrityError
+
 from splent_io.splent_feature_profile.services import UserProfileService
 
 
@@ -106,3 +110,50 @@ def test_update_profile_never_moves_the_profile_to_another_account(monkeypatch):
     service.update_profile(1, mock_form)
 
     service.update.assert_called_once_with(1, name="Ada", surname="Lovelace")
+
+
+# ── A profile for an account opened without user-registered ─────────────────
+
+
+def _service_with(*lookups):
+    """A service whose profile lookups answer ``lookups`` in turn."""
+    service = UserProfileService()
+    service.repository = MagicMock()
+    service.repository.get_by_column.side_effect = [
+        [found] if found else [] for found in lookups
+    ]
+    return service
+
+
+def test_get_or_create_returns_the_profile_there_is():
+    existing = MagicMock(user_id=1)
+    service = _service_with(existing)
+
+    assert service.get_or_create_by_user_id(1) is existing
+    service.repository.create.assert_not_called()
+
+
+def test_get_or_create_makes_an_empty_profile_when_there_is_none():
+    service = _service_with(None)
+    made = MagicMock(user_id=7)
+    service.repository.create.return_value = made
+
+    assert service.get_or_create_by_user_id(7) is made
+    service.repository.create.assert_called_once_with(user_id=7, name="", surname="")
+
+
+def test_get_or_create_takes_the_profile_another_request_just_made():
+    other = MagicMock(user_id=7)
+    service = _service_with(None, other)
+    service.repository.create.side_effect = IntegrityError("INSERT", {}, None)
+
+    assert service.get_or_create_by_user_id(7) is other
+    service.repository.session.rollback.assert_called_once()
+
+
+def test_get_or_create_raises_when_no_profile_can_be_made():
+    service = _service_with(None, None)
+    service.repository.create.side_effect = IntegrityError("INSERT", {}, None)
+
+    with pytest.raises(IntegrityError):
+        service.get_or_create_by_user_id(7)

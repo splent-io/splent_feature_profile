@@ -11,7 +11,9 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
-
+    # The edit page calls render_template_hooks, which the framework has had
+    # since 1.15.0.
+    "splent_framework>=1.15.0",
 ]
 
 [tool.setuptools]

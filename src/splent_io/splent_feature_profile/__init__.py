@@ -52,12 +52,21 @@ def _ask_for_the_name_at_signup():
     forms = _signup_forms()
     if forms is None:
         return
-    forms.register_signup_field(
+    # A signup older than its field registry (0.2.0 and before) has no
+    # register_signup_field. Its form then asks for no name, the profile
+    # starts empty and the person fills it in on the edit page, and the
+    # product still starts. Looked up with getattr rather than caught as an
+    # AttributeError around the call, so an error inside a newer signup's
+    # register_signup_field is not mistaken for an older signup.
+    register = getattr(forms, "register_signup_field", None)
+    if register is None:
+        return
+    register(
         "name",
         StringField(_l("Name"), validators=[DataRequired(), Length(max=100)]),
         order=SIGNUP_NAME_ORDER,
     )
-    forms.register_signup_field(
+    register(
         "surname",
         StringField(_l("Surname"), validators=[DataRequired(), Length(max=100)]),
         order=SIGNUP_SURNAME_ORDER,

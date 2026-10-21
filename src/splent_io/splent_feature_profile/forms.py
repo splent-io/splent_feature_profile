@@ -80,6 +80,10 @@ class UserProfileForm(FlaskForm):
 # product has started.
 _registered: dict[str, tuple[int, object]] = {}
 
+# The last form class built, with the registry it was built from, so a
+# request reuses it instead of building a class per request.
+_built: tuple[tuple, type] | None = None
+
 
 def register_profile_field(name: str, field, *, order: int = DEFAULT_FIELD_ORDER):
     """Ask for one more thing on the edit-profile form.
@@ -137,18 +141,31 @@ def remove_profile_field(name: str) -> None:
 def profile_form_class() -> type[UserProfileForm]:
     """UserProfileForm plus the fields registered right now.
 
-    Built when a form is needed rather than once at import, so a field that
+    Read when a form is needed rather than once at import, so a field that
     a feature registers after profile has loaded is asked for too, whatever
-    the order the product loads its features in.
+    the order the product loads its features in. The class is built once
+    for each state of the registry and reused while the registry stays as
+    it is, which once the product has started is for good.
     """
+    global _built
     if not _registered:
         return UserProfileForm
-    attributes = {name: field for name, (_, field) in _registered.items()}
+    # The registry as it is now: every name with its order and the very
+    # field object, so registering a name again builds a new class.
+    snapshot = tuple(
+        (name, order, field) for name, (order, field) in _registered.items()
+    )
+    built = _built
+    if built is not None and built[0] == snapshot:
+        return built[1]
+    attributes = {name: field for name, _order, field in snapshot}
     attributes["_field_order"] = {
         **UserProfileForm._field_order,
-        **{name: order for name, (order, _) in _registered.items()},
+        **{name: order for name, order, _field in snapshot},
     }
-    return type(UserProfileForm.__name__, (UserProfileForm,), attributes)
+    form_class = type(UserProfileForm.__name__, (UserProfileForm,), attributes)
+    _built = (snapshot, form_class)
+    return form_class
 
 
 def profile_form(*args, **kwargs) -> UserProfileForm:

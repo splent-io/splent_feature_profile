@@ -1,4 +1,4 @@
-from flask import jsonify, render_template, redirect, url_for, request
+from flask import jsonify, render_template, request
 from flask_babel import gettext as _
 from flask_login import current_user
 from splent_io.splent_feature_auth.decorators import login_required
@@ -17,9 +17,10 @@ user_profile_service = service_proxy("UserProfileService")
 @profile_bp.route("/profile/edit", methods=["GET", "POST"])
 @login_required
 def edit_profile():
-    profile = user_profile_service.get_by_user_id(current_user.id)
-    if not profile:
-        return redirect(url_for("public.index"))
+    # An account opened without user-registered (auth's accounts screen, its
+    # create-user command) has no profile until now, and gets an empty one
+    # here for its owner to fill in.
+    profile = user_profile_service.get_or_create_by_user_id(current_user.id)
 
     # Filled from the profile, so every field (the ones other features
     # register included) shows what is stored. A post fills it from the
@@ -36,6 +37,16 @@ def edit_profile():
     return render_template("profile/edit.html", form=form, profile=profile)
 
 
+def _private_json(payload, status=200):
+    """JSON that no browser or proxy keeps: it is one person's own data,
+    and another person signing in on the same machine must not be shown it
+    from a cache."""
+    response = jsonify(payload)
+    response.status_code = status
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @profile_bp.route("/api/v1/profile/me", methods=["GET"])
 def my_profile():
     """The signed-in person's profile, as JSON.
@@ -43,13 +54,11 @@ def my_profile():
     name, surname and email, plus the keys other features add with
     register_profile_payload (see payload.py). A client calls it with fetch,
     so an anonymous request is answered 401 rather than sent to the login
-    page, and an account without a profile is answered 404.
+    page. An account without a profile gets an empty one, as on the edit
+    page. No answer is cached.
     """
     if not current_user.is_authenticated:
-        return jsonify({"error": "Authentication required"}), 401
+        return _private_json({"error": "Authentication required"}, 401)
 
-    profile = user_profile_service.get_by_user_id(current_user.id)
-    if profile is None:
-        return jsonify({"error": "Profile not found"}), 404
-
-    return jsonify(profile_payload(current_user._get_current_object(), profile))
+    profile = user_profile_service.get_or_create_by_user_id(current_user.id)
+    return _private_json(profile_payload(current_user._get_current_object(), profile))
