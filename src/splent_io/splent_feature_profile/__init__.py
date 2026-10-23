@@ -5,6 +5,10 @@ from wtforms import StringField
 from wtforms.validators import DataRequired, Length
 
 from splent_framework.blueprints.base_blueprint import create_blueprint
+from splent_framework.nav.menu_registry import (
+    register_menu_item,
+    register_user_menu_item,
+)
 from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_profile.services import UserProfileService
@@ -22,6 +26,35 @@ _SIGNUP_FORMS = "splent_io.splent_feature_signup.forms"
 def init_feature(app):
     register_service(app, "UserProfileService", UserProfileService)
     _ask_for_the_name_at_signup()
+    _register_menus()
+
+
+def _register_menus():
+    """Edit profile, first in the Account section of the application shell's
+    sidebar and user menu.
+
+    A shell that draws the menu registry shows them. The sidebar and navbar
+    hooks in hooks.py stay for one minor, for the shells that still draw
+    those slots, and a shell draws one or the other, never both. The user
+    menu's key carries the user_ prefix because a product's hide and order
+    apply to both menus.
+    """
+    register_menu_item(
+        "profile",
+        _l("Edit profile"),
+        endpoint="profile.edit_profile",
+        icon="user",
+        section="account",
+        order=10,
+    )
+    register_user_menu_item(
+        "user_profile",
+        _l("Edit profile"),
+        endpoint="profile.edit_profile",
+        icon="user",
+        section="account",
+        order=10,
+    )
 
 
 def inject_context_vars(app):

@@ -11,9 +11,9 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 authors = [{ name = "DiversoLab", email = "diversolab@us.es" }]
 dependencies = [
-    # The edit page calls render_template_hooks, which the framework has had
-    # since 1.15.0.
-    "splent_framework>=1.15.0",
+    # The menu registry the entries go into and shell(), which the edit page
+    # extends, came in framework 1.20.0.
+    "splent_framework>=1.20.0",
 ]
 
 [tool.setuptools]
@@ -40,7 +40,7 @@ routes     = ["/api/v1/profile/me", "/profile/edit"]
 blueprints = ["profile_bp"]
 models     = ["UserProfile"]
 commands   = []
-hooks      = ["layout.navbar.authenticated", "layout.scripts", "layout.sidebar.authenticated.items"]
+hooks      = ["layout.navbar.authenticated", "layout.navbar.user", "layout.scripts", "layout.sidebar.authenticated.items"]
 services   = ["UserProfileService"]
 signals    = []
 translations = ["es"]
@@ -54,7 +54,7 @@ signals  = ["user-registered"]
 
 [tool.splent.contract.extensible]
 services  = ["UserProfileService"]
-templates = ["hooks/navbar_user_name.html", "hooks/sidebar_edit_profile.html", "profile/edit.html"]
+templates = ["hooks/navbar_user.html", "hooks/navbar_user_name.html", "hooks/sidebar_edit_profile.html", "profile/edit.html"]
 models    = ["UserProfile"]
-hooks     = ["layout.navbar.authenticated", "layout.scripts", "layout.sidebar.authenticated.items", "profile.edit.sections"]
+hooks     = ["layout.navbar.authenticated", "layout.navbar.user", "layout.scripts", "layout.sidebar.authenticated.items", "profile.edit.sections"]
 routes    = true

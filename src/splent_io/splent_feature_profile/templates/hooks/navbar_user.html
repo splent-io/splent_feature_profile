@@ -1,0 +1,23 @@
+{# Who is signed in, at the top of the application shell's account menu,
+   with a divider before the entries the shell draws under it.
+
+   The name is "Surname, Name" when the profile has both and whichever it
+   has otherwise. A profile not filled in yet (an account opened without
+   asking for a name) shows the address alone, once, and its first letter
+   stands in for the initials. #}
+{% set profile = current_user.profile %}
+{% set parts = [profile.surname, profile.name] | select | list if profile else [] %}
+{% set initials = ([profile.name, profile.surname] | select | map('first') | join) if profile else '' %}
+<div class="d-flex align-items-center px-3 py-2">
+    <span class="avatar rounded-circle bg-primary text-white fw-bold d-inline-flex align-items-center justify-content-center flex-shrink-0 me-2"
+          aria-hidden="true">{{ (initials or current_user.email[:1]) | upper }}</span>
+    <div class="text-truncate">
+        {% if parts %}
+        <div class="fw-bold text-dark text-truncate">{{ parts | join(', ') }}</div>
+        <div class="small text-muted text-truncate">{{ current_user.email }}</div>
+        {% else %}
+        <div class="fw-bold text-dark text-truncate">{{ current_user.email }}</div>
+        {% endif %}
+    </div>
+</div>
+<div class="dropdown-divider"></div>

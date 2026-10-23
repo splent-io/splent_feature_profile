@@ -140,6 +140,31 @@ two of them send. `name`, `surname` and `email` always hold the profile's and
 the account's own values. Registering a function again does nothing, and
 `remove_profile_payload(fn)` takes one out.
 
+## Menus and the account menu
+
+The feature declares Edit profile in the framework's menu registry, first in
+the Account section, and an application shell that draws `menu_sections()`
+and `user_menu_sections()` shows it to every signed-in account.
+
+| Key | Menu | Section | Order | Opens |
+|---|---|---|---|---|
+| `profile` | Sidebar | `account` | 10 | `profile.edit_profile` |
+| `user_profile` | User menu | `account` | 10 | `profile.edit_profile` |
+
+A product hides or reorders them by key in `[tool.splent.layout.menu]`. The
+`layout.sidebar.authenticated.items` and `layout.navbar.authenticated` hooks
+still draw the same entry and the name for one minor, for the shells that
+draw those slots. A shell draws the registry or those slots, never both. The
+next minor drops the hooks.
+
+A shell that opens the `layout.navbar.user` slot at the top of its account
+menu gets who is signed in from this feature: the initials, the name
+("Surname, Name") and the address, with a divider under them, so the shell
+draws the account's entries without knowing anything of profiles. A visitor
+gets nothing.
+
+The edit page extends `shell('app')`, so it follows `SPLENT_SHELL_APP`.
+
 ## Translations
 
 The edit page, its form and the sign-up fields ship with a Spanish catalog.
