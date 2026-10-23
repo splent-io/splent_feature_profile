@@ -33,7 +33,10 @@ def test_it_shows_the_initials_the_name_and_the_address(test_app, with_profile):
     assert "Surname, Name" in html
     assert EMAIL in html
     assert ">NS</span>" in html
-    assert "dropdown-divider" in html
+
+
+def test_the_divider_under_it_is_the_shells(test_app, with_profile):
+    assert "dropdown-divider" not in _render(test_app, EMAIL)
 
 
 def test_a_profile_without_a_name_shows_the_address_once(test_app, test_client):

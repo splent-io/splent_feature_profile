@@ -158,10 +158,18 @@ draw those slots. A shell draws the registry or those slots, never both. The
 next minor drops the hooks.
 
 A shell that opens the `layout.navbar.user` slot at the top of its account
-menu gets who is signed in from this feature: the initials, the name
-("Surname, Name") and the address, with a divider under them, so the shell
-draws the account's entries without knowing anything of profiles. A visitor
-gets nothing.
+menu, inside the `.dropdown-menu` and before the entries of
+`user_menu_sections()`, gets who is signed in from this feature: the
+initials, the name ("Surname, Name") and the address, so the shell draws the
+account's entries without knowing anything of profiles. A visitor gets
+nothing. The block is only that: the button that opens the menu and the
+divider under the block are the shell's, and it draws the divider when the
+slot renders something.
+
+```jinja
+{% set who = render_template_hooks("layout.navbar.user") %}
+{% if who %}{{ who }}<div class="dropdown-divider"></div>{% endif %}
+```
 
 The edit page extends `shell('app')`, so it follows `SPLENT_SHELL_APP`.
 

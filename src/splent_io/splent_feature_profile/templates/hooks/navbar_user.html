@@ -1,5 +1,6 @@
-{# Who is signed in, at the top of the application shell's account menu,
-   with a divider before the entries the shell draws under it.
+{# Who is signed in, at the top of the application shell's account menu.
+   Only that: the shell draws the button that opens the menu, and the
+   divider under this block before the entries, when the slot is not empty.
 
    The name is "Surname, Name" when the profile has both and whichever it
    has otherwise. A profile not filled in yet (an account opened without
@@ -20,4 +21,3 @@
         {% endif %}
     </div>
 </div>
-<div class="dropdown-divider"></div>

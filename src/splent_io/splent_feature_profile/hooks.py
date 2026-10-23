@@ -24,7 +24,8 @@ def navbar_user():
 
     The profile holds the name, so the shell draws the account's entries
     from the menu registry and leaves who it is to this hook, without
-    knowing anything of profiles. Nothing for a visitor.
+    knowing anything of profiles. The block carries no divider: where the
+    menu's sections meet is the shell's to draw. Nothing for a visitor.
     """
     if not getattr(current_user, "is_authenticated", False):
         return ""
