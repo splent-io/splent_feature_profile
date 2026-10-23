@@ -50,7 +50,7 @@ docker     = []
 features = ["auth"]
 features_optional = ["signup"]
 env_vars = []
-signals  = ["user-registered"]
+signals  = ["user-deleting", "user-registered"]
 
 [tool.splent.contract.extensible]
 services  = ["UserProfileService"]
