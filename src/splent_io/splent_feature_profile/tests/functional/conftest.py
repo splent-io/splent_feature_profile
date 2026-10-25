@@ -68,9 +68,10 @@ def with_profile(test_client):
 
 @pytest.fixture
 def logged_in(with_profile):
-    """That user, signed in."""
-    response = with_profile.post(
-        "/login", data={"email": EMAIL, "password": PASSWORD}, follow_redirects=True
-    )
-    assert response.status_code == 200, "Login was unsuccessful."
+    """That user, signed in. The redirect is not followed: where a login
+    lands is the product's home, which an app with profile and auth alone
+    (the release gate's) does not have."""
+    response = with_profile.post("/login", data={"email": EMAIL, "password": PASSWORD})
+    assert response.status_code == 302, "Login was unsuccessful."
+    assert "/login" not in response.headers["Location"], "Login was unsuccessful."
     return with_profile

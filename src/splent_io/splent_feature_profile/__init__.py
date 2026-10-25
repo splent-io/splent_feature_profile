@@ -21,12 +21,17 @@ SIGNUP_NAME_ORDER = 10
 SIGNUP_SURNAME_ORDER = 20
 
 _SIGNUP_FORMS = "splent_io.splent_feature_signup.forms"
+_ACCOUNT_DATA = "splent_io.splent_feature_auth.account_data"
+
+#: The key of the profile's part in an account's export.
+EXPORT_KEY = "profile"
 
 
 def init_feature(app):
     register_service(app, "UserProfileService", UserProfileService)
     _ask_for_the_name_at_signup()
     _register_menus()
+    _export_with_the_account()
 
 
 def _register_menus():
@@ -59,6 +64,34 @@ def _register_menus():
 
 def inject_context_vars(app):
     return {}
+
+
+def export_profile(user):
+    """The profile's part of the account's export (auth's account_data):
+    what /api/v1/profile/me answers, the keys other features add to it
+    included, or None for an account without a profile."""
+    from splent_io.splent_feature_profile.models import UserProfile
+    from splent_io.splent_feature_profile.payload import profile_payload
+
+    profile = UserProfile.query.filter_by(user_id=user.id).first()
+    if profile is None:
+        return None
+    return profile_payload(user, profile)
+
+
+def _export_with_the_account():
+    """Add the profile to the JSON file My account hands its owner.
+
+    An auth older than its export (1.26 and before) has no account_data, and
+    then there is no file to add to.
+    """
+    try:
+        account_data = importlib.import_module(_ACCOUNT_DATA)
+    except ModuleNotFoundError as e:
+        if e.name and _ACCOUNT_DATA.startswith(e.name):
+            return
+        raise
+    account_data.register_account_exporter(EXPORT_KEY, export_profile)
 
 
 def _signup_forms():

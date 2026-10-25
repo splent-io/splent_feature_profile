@@ -140,6 +140,14 @@ two of them send. `name`, `surname` and `email` always hold the profile's and
 the account's own values. Registering a function again does nothing, and
 `remove_profile_payload(fn)` takes one out.
 
+## In the account's export
+
+My account hands its owner their data as one JSON file (auth's
+`/account/export`, from auth 1.27). profile adds its part under `profile`:
+what `/api/v1/profile/me` answers, the keys other features add to it
+included, or `null` for an account without a profile. With an older auth
+there is no export, and profile adds nothing.
+
 ## Menus and the account menu
 
 The feature declares Edit profile in the framework's menu registry, first in
