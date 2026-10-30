@@ -14,9 +14,9 @@
         <div class="alert alert-{{ category }}" role="alert">
             <div class="alert-message">
                 {% if category == 'success' %}
-                <h4 class="alert-heading"><i class="align-middle" data-feather="check-circle"></i> {{ _('Success') }}</h4>
+                <h4 class="alert-heading">{{ icon('check-circle', size=24, class_='align-middle') }} {{ _('Success') }}</h4>
                 {% elif category == 'error' %}
-                <h4 class="alert-heading"><i class="align-middle" data-feather="x-circle"></i> {{ _('Error') }}</h4>
+                <h4 class="alert-heading">{{ icon('x-circle', size=24, class_='align-middle') }} {{ _('Error') }}</h4>
                 {% endif %}
                 <p style="margin-bottom: 0px">{{ message }}</p>
             </div>
