@@ -1,5 +1,3 @@
-import importlib
-
 from flask_babel import lazy_gettext as _l
 from wtforms import StringField
 from wtforms.validators import DataRequired, Length
@@ -9,6 +7,7 @@ from splent_framework.nav.menu_registry import (
     register_menu_item,
     register_user_menu_item,
 )
+from splent_framework.optional import optional_module
 from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_profile.services import UserProfileService
@@ -85,13 +84,9 @@ def _export_with_the_account():
     An auth older than its export (1.26 and before) has no account_data, and
     then there is no file to add to.
     """
-    try:
-        account_data = importlib.import_module(_ACCOUNT_DATA)
-    except ModuleNotFoundError as e:
-        if e.name and _ACCOUNT_DATA.startswith(e.name):
-            return
-        raise
-    account_data.register_account_exporter(EXPORT_KEY, export_profile)
+    account_data = optional_module(_ACCOUNT_DATA)
+    if account_data is not None:
+        account_data.register_account_exporter(EXPORT_KEY, export_profile)
 
 
 def _signup_forms():
@@ -100,12 +95,7 @@ def _signup_forms():
     Imported by name: signup is optional for profile, and an import
     statement would make it a requirement of the contract.
     """
-    try:
-        return importlib.import_module(_SIGNUP_FORMS)
-    except ModuleNotFoundError as e:
-        if e.name and _SIGNUP_FORMS.startswith(e.name):
-            return None
-        raise
+    return optional_module(_SIGNUP_FORMS)
 
 
 def _ask_for_the_name_at_signup():
